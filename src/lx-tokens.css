@@ -1,0 +1,63 @@
+/* LexThemis UI design tokens (from the lexthemis-ui-design skill). Applied to rag-chat-web
+ * only, so the chat surface matches the external dialogue API built with the same skill.
+ * The MUI theme (theme.js) mirrors these values; this file exposes them as CSS custom
+ * properties for the raw-CSS highlights (concept marks, used-part citation). */
+:root {
+  color-scheme: light;
+
+  /* Palette — Bootstrap greys with a deeper, desaturated blue. */
+  --lx-primary: #215d9c;
+  --lx-on-primary: #ffffff;
+  --lx-primary-container: #e2ecf6;
+  --lx-on-primary-container: #14395f;
+
+  --lx-surface: #ffffff;
+  --lx-surface-container: #f8f9fa;
+  --lx-surface-container-high: #f1f3f5;
+  --lx-surface-container-highest: #e9ecef;
+
+  --lx-on-surface: #212529;
+  --lx-on-surface-variant: #6c757d;
+  --lx-outline: #adb5bd;
+  --lx-outline-variant: #dee2e6;
+
+  /* Status */
+  --lx-success: #198754;
+  --lx-error: #b02a37;
+  --lx-error-bg: #f8d7da;
+  --lx-error-strong: #dc3545;
+  --lx-on-error-bg: #58151c;
+  --lx-warning: #997404;
+  --lx-warning-bg: #fff3cd;
+
+  /* Reveal marks */
+  --lx-mark-neutral: #e9ecef;
+  --lx-mark-holds: #d1e7dd;
+  --lx-mark-failed: #f9d2d5;
+  --lx-mark-search: #ffe69c;
+
+  /* Card grammar */
+  --lx-border: #dee2e6;
+  --lx-head-bg: #f8f9fa;
+  --lx-radius: 0.5rem;
+  --lx-shadow: 0 0.125rem 0.25rem rgb(0 0 0 / 7.5%);
+  --lx-shadow-raised: 0 0.5rem 1rem rgb(0 0 0 / 8%);
+
+  /* Type */
+  --lx-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --lx-font-mono: 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --lx-text-base: 0.9375rem;
+  --lx-text-dense: 0.875rem;
+  --lx-text-small: 0.8125rem;
+  --lx-text-micro: 0.75rem;
+  --lx-text-heading: 1.125rem;
+  --lx-leading: 1.5;
+  --lx-leading-prose: 1.65;
+  --lx-weight-medium: 500;
+  --lx-weight-strong: 600;
+
+  /* Controls / layout */
+  --lx-control-height: 2.5rem;
+  --lx-measure: 46rem;
+  --lx-bubble-max: 82%;
+}
