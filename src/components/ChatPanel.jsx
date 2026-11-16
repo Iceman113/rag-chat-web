@@ -66,6 +66,8 @@ function historyToMessages(items) {
         sources: md.source_nodes || [],
         related: md.related_questions || [],
         toolName: toolName || md.tool_name,
+        // saved sentence-level citation check (POST /citation-check with thread_id) → the markings come back
+        citation: md.citation_check?.sentences ? md.citation_check : null,
       });
     }
   }
@@ -352,6 +354,7 @@ export default function ChatPanel({ threadId = 'default', onSelectSource, select
           answer: finalResp.response,
           sources: finalResp.metadata,
           language: (i18n.language || DEFAULT_LANGUAGE).slice(0, 2),
+          threadId, // the service saves the result on this answer → restored from GET /chat-history after a reload
         }).then((res) => patchAnswer({ citePending: false, citation: res }));
       }
     } catch (e) {

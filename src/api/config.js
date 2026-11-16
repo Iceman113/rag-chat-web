@@ -26,6 +26,7 @@ const TOOL_TO_NAMESPACE = {
   labtestresult_db: 'LabTestResult',
   law_db: 'Law',
   disease_db: 'Disease',
+  bme_db: 'BME',
 };
 
 // Values a backend might report that are NOT real namespaces (internal engine label or
