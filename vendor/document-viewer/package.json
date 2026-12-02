@@ -1,0 +1,45 @@
+{
+  "name": "document-viewer",
+  "version": "0.1.0",
+  "description": "Standalone, parameterizable document reader (React + MUI): markdown with configurable inline/block highlighting, in-document search, copyable paragraphs, optional §-outline and in-force badge.",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "main": "./dist/document-viewer.cjs",
+  "module": "./dist/document-viewer.js",
+  "exports": {
+    ".": {
+      "import": "./dist/document-viewer.js",
+      "require": "./dist/document-viewer.cjs"
+    }
+  },
+  "scripts": {
+    "build": "vite build",
+    "prepack": "vite build"
+  },
+  "peerDependencies": {
+    "@emotion/react": ">=11",
+    "@emotion/styled": ">=11",
+    "@mui/icons-material": ">=6",
+    "@mui/material": ">=6",
+    "react": ">=18",
+    "react-dom": ">=18",
+    "react-force-graph-2d": ">=1.25",
+    "react-markdown": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "react-force-graph-2d": { "optional": true }
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.13.3",
+    "@emotion/styled": "^11.13.0",
+    "@mui/icons-material": "^6.1.6",
+    "@mui/material": "^6.1.6",
+    "@vitejs/plugin-react": "^4.3.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-force-graph-2d": "^1.25.5",
+    "react-markdown": "^9.0.1",
+    "vite": "^5.4.10"
+  }
+}

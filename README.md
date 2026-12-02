@@ -1,60 +1,138 @@
-# rag-chat-web
+# rag-chat-web — traceable RAG chat
 
-Web chat frontend for the **RAG assistant service**. Left: an AI chat window with the
-answer's **sources**; click a source to open the document on the right, where the text is
-shown with **concepts highlighted** and the **part the answer used** highlighted. The right
-panel switches between **Text**, **Concepts** (hover for definitions) and **Related
-documents** (graph) — reusing pieces adapted from `rag-admin-panel`.
+A web chat for a Graph-RAG knowledge base where **every answer can be traced back to its
+sources**: the cited documents open next to the answer, the exact passage the answer used is
+highlighted, every sentence is checked against its source, and the concepts and related
+documents of the knowledge graph are one click away.
 
-## Two backends
+Built for Hungarian domain knowledge bases (health, social care, law — and the BME university
+regulations), but the UI is domain-independent.
 
-This app talks to **two** services (configured in `.env`):
+- **Live demo:** _<add the deployed URL>_
+- **Demo video (3 min):** _<add the video link>_
+- **Lessons learned / AI tools used:** [docs/EXPERIENCES.md](docs/EXPERIENCES.md)
 
-| Data | Service | Env |
-|---|---|---|
-| Chat (SSE) | `rag-assistant-service` (`POST /api/v1/chat-system/chat`) | `VITE_CHAT_API_URL`, `VITE_CHAT_TOKEN` |
-| Document text / concepts / related graph | `rag-admin-panel` Node backend (`/documents`, `/graph`) | `VITE_ADMIN_API_URL`, `VITE_ADMIN_TOKEN` |
+![screenshot](docs/screenshot.png) <!-- add a screenshot: chat on the left, source document on the right -->
 
-The chat service exposes neither full-document text nor concepts/graph, so those views read
-from the admin backend (same Redis/Weaviate/Neo4j). The **"used part" highlight** comes from
-the chat answer's `metadata[].node_text` (the exact retrieved chunk), matched inside the full
-document text (the API returns no character offsets).
+---
 
-### Auth (dev tokens)
+## What it does
 
-Both backends require a JWT `Authorization: Bearer` header. The chat service has **no login
-endpoint** — mint an HS256 token (claims `user_id`, `roles`, `caller`) signed with its
-`JWT_SECRET_KEY` and put it in `VITE_CHAT_TOKEN`. For the admin backend use an admin token
-(from the admin-panel login) in `VITE_ADMIN_TOKEN`. This is a first-round dev setup; replace
-with a proper login later.
+| Feature                     | What you see                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat with sources**       | Streaming (SSE) answers in Markdown with numbered source chips.                                                                                                                             |
+| **Source viewer**           | Click a source: the full document opens on the right, the chunk the answer used is highlighted, legal texts are shown with their § / paragraph / point structure.                           |
+| **Concepts**                | The ontology / glossary concepts found in the document, with definitions on hover.                                                                                                          |
+| **Related documents**       | Force-directed graph of the documents linked through shared concepts and references.                                                                                                        |
+| **Citation check**          | Each answer sentence is verified against the cited sources: supported (source number), partly supported (amber), unsupported (red dotted underline); hover shows the verdict and the quote. |
+| **"As of" answers**         | Pick a date (or write "… 2024. március 1-jén hatályos …"): the answer uses the legal text in force on that day, and the banner shows which sources had an older wording.                    |
+| **Change markers**          | If a cited source changed since it was ingested, the answer says so and the diff can be opened.                                                                                             |
+| **Clarifying questions**    | When the question is ambiguous, the assistant asks short follow-up questions (yes/no, choice, number, date) before answering.                                                               |
+| **Lab timeline** (optional) | Lab values found in an uploaded document can be confirmed, saved and followed on a timeline.                                                                                                |
+| **History, feedback, i18n** | Thread history, 👍/👎 feedback (feeds the evaluation set of the admin panel), Hungarian/English UI.                                                                                         |
 
-## Run
+## Architecture
 
-```bash
-cp .env.example .env      # fill in the URLs + tokens
-npm install
-npm run dev               # http://localhost:5173
-npm run build             # production build → dist/
+```
+                    ┌──────────────────────────────┐
+  rag-chat-web ───▶ │ rag-assistant-service        │  chat (SSE), citation check,
+  (this repo,       │  /api/v1/chat-system/...     │  clarify, as-of, lab
+   React + Vite)    └──────────────────────────────┘
+        │           ┌──────────────────────────────┐
+        └─────────▶ │ rag-admin-panel backend      │  documents, concepts, graph,
+                    │  /api/documents, /graph, …   │  versions / diffs, login
+                    └──────────────────────────────┘
+                     Redis (docs) · Weaviate (vectors) · Neo4j (graph)
 ```
 
-## Notes / limits
+This repository is **only the frontend**. It needs the two backends above (they are part of the
+same project but not public). The source viewer uses the shared `document-viewer` component
+package, which is vendored in [`vendor/`](vendor/) (prebuilt `.tgz` + its source), so a fresh
+clone installs without anything outside this repository.
 
-- Namespace for the right panel is inferred from the answering `tool_name`
-  (`health_knowledge_db→Health`, `social_knowledge_db→Social`, `serious_games_db→MentalFitness`);
-  see `src/api/config.js`. Web-search sources have no namespace → the right panel then shows
-  only the used snippet.
-- The used-part highlight is a best-effort text match (no offsets from the API), so very
-  short paragraphs may not highlight.
-- Reused/adapted from `rag-admin-panel`: `MarkdownTab` → `MarkdownView`, the concepts chip
-  list, and the related-documents graph (`react-force-graph-2d`).
+Tech: React 18, Vite 5, MUI 6, react-markdown, react-force-graph-2d, pdf.js, i18next.
 
-## Citation check and "as of" answers
+## Run locally
 
-- After every knowledge-base answer the chat calls `POST /citation-check` of rag-assistant-service: each sentence is
-  checked against the cited sources. Supported sentences get a source number (click to open the source), partly
-  supported ones an amber and unsupported ones a red dotted underline; hover shows the verdict and the quote. Switch
-  off with `VITE_CITATION_CHECK_ENABLED=false`.
-- The calendar button next to the input sets an "as of" date: the answer uses the legal text in force on that day
-  (when the admin panel stores that version). A dated question ("… 2024. március 1-jén hatályos …") works without
-  the picker; the banner on the answer shows the date and which sources used an older wording, with a button to
-  ask again with the current law. Setup: see `docs/tracing-citations-as-of.md` in rag-assistant-service.
+Requirements: Node.js 18+ and access to the two backends.
+
+```bash
+git clone https://github.com/Iceman113/rag-chat-web.git
+cd rag-chat-web
+cp .env.example .env        # fill in the backend URLs (and dev tokens, see below)
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+Production build: `npm run build` → static files in `dist/` (any static host works).
+
+### Configuration (`.env`)
+
+| Variable                                  | Meaning                                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `VITE_CHAT_API_URL`                       | rag-assistant-service base URL **including** `/api/v1`                                                           |
+| `VITE_CHAT_TOKEN`                         | dev JWT for the chat service (HS256 with claims `user_id`, `roles`, `caller`); the service has no login endpoint |
+| `VITE_ADMIN_API_URL`                      | rag-admin-panel backend base URL **including** `/api`                                                            |
+| `VITE_ADMIN_TOKEN`                        | optional — normally you log in on the login screen (admin-panel accounts)                                        |
+| `VITE_DEFAULT_LANGUAGE`                   | `hu` (default) or `en`                                                                                           |
+| `VITE_DEFAULT_THREAD_ID`                  | thread id used before a new conversation is started                                                              |
+| `VITE_CITATION_CHECK_ENABLED`             | `false` turns the sentence-level citation check off                                                              |
+| `VITE_CLARIFY_ENABLED`                    | `false` turns the clarifying-question step off                                                                   |
+| `VITE_LAB_TIMELINE_ENABLED`               | `true` shows the lab-result timeline                                                                             |
+| `VITE_DEV_USERNAME` / `VITE_DEV_PASSWORD` | pre-fill the login form in development                                                                           |
+
+`VITE_*` values are compiled into the bundle — never put real secrets in a public build.
+
+### Knowledge bases (namespaces)
+
+The answering tool of the chat service is mapped to the admin-panel namespace in
+`src/api/config.js` (`health_knowledge_db → Health`, `law_db → Law`, `bme_db → BME`, …).
+Add a line there when you add a new namespace.
+
+## Using it
+
+1. Log in with an admin-panel account.
+2. Ask a question, e.g. _„Hány félévre lehet szüneteltetni a hallgatói jogviszonyt?”_
+3. Click a numbered source → the right panel opens the document at the used passage.
+   Switch between **Text**, **Concepts** and **Related documents**.
+4. Hover the underlined sentences to see how well the sources support them.
+5. Use the calendar button for an "as of" answer, the clock icon for earlier conversations.
+
+## Deployment
+
+The app is a static site, so GitHub Pages, Vercel or Netlify work. The deployed page must be
+able to reach the backends over **HTTPS** (a page served over HTTPS cannot call `http://`
+LAN addresses), and the backends must allow the page's origin (CORS).
+
+GitHub Pages (project page): set `base: '/rag-chat-web/'` in `vite.config.js`, build with the
+production `VITE_*` values and publish `dist/` (e.g. with the `actions/deploy-pages` workflow).
+
+## Project structure
+
+```
+src/
+  App.jsx                 layout: header, chat (left), source panel (right)
+  api/                    chatApi (SSE), adminApi, citationApi, clarifyApi, labApi, config
+  auth/                   login state, token storage
+  components/
+    ChatPanel.jsx         conversation, streaming, source chips, as-of banner
+    CitedMarkdown.jsx     answer rendering with citation-check marks
+    RightPanel.jsx        document viewer (text / concepts / related graph)
+    RelatedGraph.jsx, GraphCanvas.jsx, ConceptsList.jsx, SourceList.jsx
+    ClarifyCard.jsx       clarifying questions
+    Lab*.jsx              lab-value confirmation and timeline
+  utils/                  legal-text structure, line diff, file text extraction
+vendor/
+  document-viewer-0.1.0.tgz   prebuilt document reader package (installed by npm)
+  document-viewer/            its source (rebuild: see vendor/README.md)
+```
+
+## Related parts of the project
+
+- **rag-assistant-service** — chat/RAG backend (retrieval, answer generation, citation check)
+- **rag-admin-panel** — ingestion, documents, ontology/concepts, graph, benchmark & evaluation
+- **concept-api-builder** — glossary/ontology search APIs used for concept grounding
+
+## License
+
+Multilogic kft.
