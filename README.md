@@ -9,12 +9,10 @@ Built for Hungarian domain knowledge bases (health, social care, law — and the
 regulations), but the UI is domain-independent.
 
 - **Live demo:** _<add the deployed URL>_
-- **Demo video (3 min):** _<add the video link>_
+- **Demo video (3 min):** (https://drive.google.com/file/d/19u6oTOHX3GVLbjuPt_sSrFWo6KgLttn2/view?usp=drive_link)
 - **Lessons learned / AI tools used:** [docs/EXPERIENCES.md](docs/EXPERIENCES.md)
 
-![screenshot](docs/screenshot.png) <!-- add a screenshot: chat on the left, source document on the right -->
-
----
+![Chat-panel](image-3.png)
 
 ## What it does
 
