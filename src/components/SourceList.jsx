@@ -2,6 +2,7 @@ import { Box, Typography, Chip, Stack, Tooltip } from '@mui/material';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
 import UpdateIcon from '@mui/icons-material/Update';
+import PublicIcon from '@mui/icons-material/Public';
 import { useTranslation } from 'react-i18next';
 import { resolveNamespace } from '../api/config.js';
 
@@ -31,28 +32,39 @@ export default function SourceList({ sources = [], toolName, onSelect, selectedK
     }
   }
   const docs = [...byDoc.entries()];
+  // Web-search answers (general_web_search) have no knowledge-base namespace: say so, so a user
+  // (and the developer) sees immediately that the answer did NOT come from the internal corpus.
+  const fromWeb = toolName === 'general_web_search';
 
   return (
     <Box>
       <Typography variant="overline" color="text.secondary">
         {t('chat.sources')}
       </Typography>
+      {fromWeb && (
+        <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 0.5 }}>
+          {t('chat.webSourcesNote')}
+        </Typography>
+      )}
       <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 0.5 }}>
         {docs.map(([key, s]) => {
           const label = s.title || s.document_title || s.url || key;
+          const namespace = resolveNamespace(s.namespace, toolName);
+          const isWeb = !namespace;
           // The change monitor says the cited text is no longer in the current version of the document.
           const stale = sourceStatus?.[s.url]?.status === 'changed' ? sourceStatus[s.url] : null;
           const tip = [
             s.graph ? t('chat.viaGraph', { count: s.graph.hop, via: s.graph.via }) : null,
             stale ? t('chat.sourceChanged', { date: stale.latestChange?.targetEffective || stale.effectiveDate || '' }) : null,
             stale?.latestChange?.summary || null,
+            isWeb ? t('chat.webSource') : null,
             [s.header_path, s.url].filter(Boolean).join(' — ') || label,
           ].filter(Boolean).join('\n');
           return (
             <Tooltip key={key} arrow title={<span style={{ whiteSpace: 'pre-line' }}>{tip}</span>}>
               <Chip
                 size="small"
-                icon={stale ? <UpdateIcon /> : s.graph ? <HubOutlinedIcon /> : <DescriptionOutlinedIcon />}
+                icon={stale ? <UpdateIcon /> : s.graph ? <HubOutlinedIcon /> : isWeb ? <PublicIcon /> : <DescriptionOutlinedIcon />}
                 label={label.length > 48 ? `${label.slice(0, 48)}…` : label}
                 color={selectedKey === key ? 'primary' : stale ? 'warning' : 'default'}
                 variant={selectedKey === key ? 'filled' : 'outlined'}
@@ -62,7 +74,8 @@ export default function SourceList({ sources = [], toolName, onSelect, selectedK
                     key,
                     url: s.url,
                     title: label,
-                    namespace: resolveNamespace(s.namespace, toolName),
+                    namespace,
+                    web: isWeb,
                     usedTexts: s.usedTexts,
                   })
                 }

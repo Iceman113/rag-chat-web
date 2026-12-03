@@ -1,7 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  Box, Typography, Stack, CircularProgress, Alert, FormControlLabel, Switch, Select, MenuItem, Collapse, Button,
-} from '@mui/material';
+import { Box, Typography, Stack, CircularProgress, Alert, FormControlLabel, Switch, Select, MenuItem, Collapse, Button, Link } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -133,7 +131,32 @@ export default function RightPanel({ selection, onOpenDoc }) {
     );
   }
   if (error) return <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>;
-  if (!canFetch) return <Alert severity="info" sx={{ m: 2 }}>{t('panel.selectHint')}</Alert>;
+  if (!canFetch) {
+    // A web-search source (no knowledge-base namespace): we cannot load the document from the
+    // admin backend, so show the passage the answer used and a link to the original page.
+    const used = (selection.usedTexts || []).filter(Boolean);
+    return (
+      <Box sx={{ p: 2, overflow: 'auto', height: '100%' }}>
+        <Alert severity="warning" sx={{ mb: 2 }}>{t('panel.webSourceNote')}</Alert>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600, wordBreak: 'break-word' }}>{selection.title}</Typography>
+        {selection.url && /^https?:\/\//i.test(selection.url) && (
+          <Link href={selection.url} target="_blank" rel="noopener noreferrer" sx={{ wordBreak: 'break-all' }}>
+            {t('panel.openOriginal')}
+          </Link>
+        )}
+        {used.length ? (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="overline" color="text.secondary">{t('panel.usedPassage')}</Typography>
+            {used.map((u, i) => (
+              <Typography key={i} variant="body2" sx={{ whiteSpace: 'pre-wrap', bgcolor: 'action.hover', p: 1.5, borderRadius: 1, mb: 1 }}>{u}</Typography>
+            ))}
+          </Box>
+        ) : (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{t('panel.noPassage')}</Typography>
+        )}
+      </Box>
+    );
+  }
 
   const stats = changes.diff?.stats;
   const noVersion = changes.error?.status === 404;
