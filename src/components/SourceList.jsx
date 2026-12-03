@@ -34,7 +34,8 @@ export default function SourceList({ sources = [], toolName, onSelect, selectedK
   const docs = [...byDoc.entries()];
   // Web-search answers (general_web_search) have no knowledge-base namespace: say so, so a user
   // (and the developer) sees immediately that the answer did NOT come from the internal corpus.
-  const fromWeb = toolName === 'general_web_search';
+  // Only when no source carries a knowledge-base namespace (the reported tool name can be wrong).
+  const fromWeb = toolName === 'general_web_search' && docs.every(([, s]) => !resolveNamespace(s.namespace, null));
 
   return (
     <Box>
