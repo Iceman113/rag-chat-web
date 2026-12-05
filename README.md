@@ -8,7 +8,7 @@ documents of the knowledge graph are one click away.
 Built for Hungarian domain knowledge bases (health, social care, law — and the BME university
 regulations), but the UI is domain-independent.
 
-- **Live demo:** _<add the deployed URL>_
+- **Live demo:** https://iceman113.github.io/rag-chat-web/ (needs the backends to be reachable; see [Deployment](#deployment))
 - **Demo video (3 min):** (https://drive.google.com/file/d/19u6oTOHX3GVLbjuPt_sSrFWo6KgLttn2/view?usp=drive_link)
 - **Lessons learned / AI tools used:** [docs/EXPERIENCES.md](docs/EXPERIENCES.md)
 
@@ -102,8 +102,16 @@ The app is a static site, so GitHub Pages, Vercel or Netlify work. The deployed 
 able to reach the backends over **HTTPS** (a page served over HTTPS cannot call `http://`
 LAN addresses), and the backends must allow the page's origin (CORS).
 
-GitHub Pages (project page): set `base: '/rag-chat-web/'` in `vite.config.js`, build with the
-production `VITE_*` values and publish `dist/` (e.g. with the `actions/deploy-pages` workflow).
+**GitHub Pages** is set up in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml):
+every push to `main` builds the app and publishes it. One-time setup in the repository settings:
+
+1. **Settings → Pages → Source:** GitHub Actions.
+2. **Settings → Secrets and variables → Actions → Variables:** `VITE_CHAT_API_URL` and
+   `VITE_ADMIN_API_URL` (public HTTPS URLs); optionally the other non-secret `VITE_*` values.
+
+The workflow sets `BASE_PATH=/rag-chat-web/` (read by `vite.config.js`); other hosts serve
+from `/` and need nothing. Never build a public deployment from a local `.env` that holds dev
+tokens or passwords: they would end up in the published JavaScript.
 
 ## Project structure
 
